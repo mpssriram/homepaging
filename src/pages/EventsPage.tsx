@@ -1,3 +1,4 @@
+import { SectionHeader } from "../components/ui/SectionHeader";
 import { motion } from "framer-motion";
 import { Navbar } from "../components/cinematic-hero/Navbar";
 import { Magnet } from "../components/ui/Magnet";
@@ -6,38 +7,21 @@ import { SignalAside } from "../components/ui/SignalAside";
 import { TiltedCard } from "../components/ui/TiltedCard";
 import { useParallaxPair } from "../hooks/useParallax";
 
-type EventItem = { title: string; type: string; date: string; time: string; location: string; description: string; tag: string; href?: string };
+type EventItem = { title: string; type: string; date: string; time: string; location: string; description: string; tag: string };
 
-const featuredEvent: EventItem = { title: "Open Lab: Build With Us", type: "Open Lab", date: "Friday", time: "6:00 PM", location: "Dev Cell Room / Online", description: "Bring a project, a bug, or just curiosity. Work with other students, ask seniors for help, and make progress on something real.", tag: "Beginner Friendly", href: "#upcoming-schedule" };
+const sessionEmail = (title: string) =>
+  "mailto:hello@devcell.club?subject=" + encodeURIComponent("Next date and availability for " + title);
+
+const featuredEvent: EventItem = { title: "Open Lab: Build With Us", type: "Open Lab", date: "Friday", time: "6:00 PM", location: "Dev Cell Room / Online", description: "Bring a project, a bug, or just curiosity. Work with other students, ask seniors for help, and make progress on something real.", tag: "Beginner Friendly" };
 
 const upcomingEvents: EventItem[] = [
-  { title: "Open Lab: Build With Us", type: "Open Lab", date: "Friday / Week 1", time: "6:00 PM", location: "Dev Cell Room / Online", description: "Bring a project, ask doubts, and make progress with other student builders.", tag: "Open to All", href: "#join-events" },
-  { title: "Git & GitHub Starter Workshop", type: "Workshop", date: "Saturday / Week 1", time: "11:00 AM", location: "Lab Block", description: "A beginner-first session on version control, pull requests, and collaboration basics.", tag: "Beginner Friendly", href: "#join-events" },
-  { title: "React UI Build Night", type: "Build Night", date: "Tuesday / Week 2", time: "7:00 PM", location: "Dev Cell Room", description: "Work on layouts, states, and interfaces alongside the frontend crew.", tag: "Hands-on", href: "#join-events" },
-  { title: "Hackathon Team Formation Meet", type: "Hackathon", date: "Thursday / Week 2", time: "5:30 PM", location: "Seminar Hall", description: "Find teammates, shape ideas, and get early feedback before building sprints begin.", tag: "Team Event", href: "#join-events" },
+  { title: "Open Lab: Build With Us", type: "Open Lab", date: "Friday", time: "6:00 PM", location: "Dev Cell Room / Online", description: "Bring a project, ask doubts, and make progress with other student builders.", tag: "Open to All" },
+  { title: "Git & GitHub Starter Workshop", type: "Workshop", date: "Saturday", time: "11:00 AM", location: "Lab Block", description: "A beginner-first session on version control, pull requests, and collaboration basics.", tag: "Beginner Friendly" },
+  { title: "React UI Build Night", type: "Build Night", date: "Tuesday", time: "7:00 PM", location: "Dev Cell Room", description: "Work on layouts, states, and interfaces alongside the frontend crew.", tag: "Hands-on" },
+  { title: "Hackathon Team Formation Meet", type: "Hackathon", date: "Thursday", time: "5:30 PM", location: "Seminar Hall", description: "Find teammates, shape ideas, and get early feedback before building sprints begin.", tag: "Team Event" },
 ];
 
 const firstVisitNotes = ["Bring your laptop", "Ask doubts freely", "Start with one small build"];
-
-function SectionHeader({
-  eyebrow,
-  title,
-  text,
-  centered = false,
-}: {
-  eyebrow: string;
-  title: string;
-  text?: string;
-  centered?: boolean;
-}) {
-  return (
-    <div className={`max-w-[56rem] min-w-0${centered ? " mx-auto text-center" : ""}`}>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="font-display text-[clamp(2.8rem,7vw,5.8rem)] font-bold tracking-[-0.055em] leading-[0.92] uppercase mt-[1.1rem]">{title}</h2>
-      {text && <p className={`text-text-dim text-[0.84rem] leading-[1.85] max-w-[42rem] mt-[1.15rem]${centered ? " mx-auto" : ""}`}>{text}</p>}
-    </div>
-  );
-}
 
 export function EventsPage() {
   const { ref: heroRef, yA: gridY, yB: frameY } = useParallaxPair(18, 36);
@@ -55,7 +39,7 @@ export function EventsPage() {
             <h1 id="events-page-title" className="max-w-[56rem] mt-[1.1rem] font-display text-[clamp(3.8rem,8vw,6.6rem)] font-bold tracking-[-0.055em] leading-[0.88] uppercase text-[#f8fafc] [text-shadow:0_0_1.6rem_rgba(34,211,238,0.12)]">Show up, build, and leave with progress.</h1>
             <p className="max-w-[42rem] mt-6 text-[clamp(0.9rem,1.8vw,1.04rem)] leading-[1.82] text-[#d6ecf8]">Workshops, open labs, build nights, and team sessions for students who want to learn by making things.</p>
             <div className="flex flex-wrap gap-[0.85rem] mt-[0.4rem]">
-              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href="#upcoming-schedule">See Upcoming Events</a>
+              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href="#upcoming-schedule">See Sessions</a>
             </div>
           </Reveal>
         </motion.section>
@@ -72,7 +56,7 @@ export function EventsPage() {
                   <h2 className="max-w-[42rem] mt-[1.1rem] font-display text-[clamp(3rem,6vw,5rem)] font-bold tracking-[-0.055em] leading-[0.92] uppercase">{featuredEvent.title}</h2>
                   <p className="max-w-[42rem] mt-4 text-[#d6ecf8] text-[0.88rem] leading-[1.82]">{featuredEvent.description}</p>
                   <Magnet>
-                    <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href="#join-events">Join This Session</a>
+                    <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href={sessionEmail(featuredEvent.title)}>Ask About This Session</a>
                   </Magnet>
                 </div>
                 <SignalAside label={featuredEvent.tag} text="A rough project, one bug you want solved, or simple curiosity is enough to show up." />
@@ -82,7 +66,7 @@ export function EventsPage() {
         </section>
 
         <section className="content-section pt-[4rem] pb-[4rem]" id="upcoming-schedule">
-          <SectionHeader eyebrow="Upcoming" title="Pick a session." text="A short list of events students can actually join this month." />
+          <SectionHeader eyebrow="Typical schedule" title="Pick a session." text="Email us to confirm the next date, location and available seats." />
           <div className="grid gap-[1.2rem] mt-[2.8rem] md:grid-cols-2">
             {upcomingEvents.map((event) => (
               <Reveal key={event.title}>
@@ -97,7 +81,7 @@ export function EventsPage() {
                       <span>{event.date}</span><span>{event.time}</span><span>{event.location}</span>
                     </div>
                     <p className="mt-3 text-text-dim text-[0.74rem] leading-[1.72] flex-1">{event.description}</p>
-                    <a className="w-fit mt-auto pt-[1.25rem] text-[#e0f2fe] text-[0.68rem] tracking-[0.16em] uppercase hover:text-[#22d3ee] focus-visible:text-[#22d3ee] transition-colors duration-180 ease-out" href={event.href ?? "#join-events"}>Reserve Seat</a>
+                    <a className="w-fit mt-auto pt-[1.25rem] text-[#e0f2fe] text-[0.68rem] tracking-[0.16em] uppercase hover:text-[#22d3ee] focus-visible:text-[#22d3ee] transition-colors duration-180 ease-out" href={sessionEmail(event.title)}>Email About a Seat</a>
                   </div>
                 </TiltedCard>
               </Reveal>
@@ -114,8 +98,8 @@ export function EventsPage() {
               ))}
             </div>
             <div className="mt-[0.4rem] flex w-full flex-wrap justify-center gap-[0.85rem]">
-              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href="mailto:hello@devcell.club">Join Next Session</a>
-              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(255,59,107,0.3)] text-[#fee2e2] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(69,17,27,0.38)] shadow-[inset_0_0_1.2rem_rgba(255,59,107,0.07)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:border-[rgba(255,59,107,0.72)] hover:text-white hover:bg-[rgba(127,29,29,0.52)] focus-visible:border-[rgba(255,59,107,0.72)] focus-visible:text-white focus-visible:bg-[rgba(127,29,29,0.52)]" href="/community">Enter Community Channel</a>
+              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(34,211,238,0.45)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(8,30,46,0.72)] shadow-[inset_0_0_1.4rem_rgba(34,211,238,0.12)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#020617] hover:bg-[#22d3ee] focus-visible:text-[#020617] focus-visible:bg-[#22d3ee]" href="mailto:hello@devcell.club">Email the Organizers</a>
+              <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(255,59,107,0.3)] text-[#fee2e2] text-[0.68rem] tracking-[0.16em] uppercase bg-[rgba(69,17,27,0.38)] shadow-[inset_0_0_1.2rem_rgba(255,59,107,0.07)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:border-[rgba(255,59,107,0.72)] hover:text-white hover:bg-[rgba(127,29,29,0.52)] focus-visible:border-[rgba(255,59,107,0.72)] focus-visible:text-white focus-visible:bg-[rgba(127,29,29,0.52)]" href="/community">Explore the Community</a>
             </div>
           </Reveal>
         </section>

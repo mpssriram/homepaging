@@ -12,7 +12,6 @@ type ClubRouteTransitionProps = {
 
 const routeLabels: Record<string, string> = {
   "/": "Home",
-  "/about": "Community",
   "/community": "Community",
   "/team": "Team",
   "/events": "Events",

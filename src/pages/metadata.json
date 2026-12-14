@@ -1,0 +1,26 @@
+{
+  "/": {
+    "title": "Dev Cell Club",
+    "description": "Dev Cell Club is a student developer community for builders, experimenters, and future-facing ideas."
+  },
+  "/community": {
+    "title": "Community | Dev Cell Club",
+    "description": "Join a session, get help and meet other student developers at IIT Mandi."
+  },
+  "/team": {
+    "title": "Team | Dev Cell Club",
+    "description": "Meet the people behind Dev Cell Club and explore open roles."
+  },
+  "/projects": {
+    "title": "Projects | Dev Cell Club",
+    "description": "Find student projects and ways to contribute at IIT Mandi."
+  },
+  "/events": {
+    "title": "Events | Dev Cell Club",
+    "description": "Explore workshops, open labs and build nights at Dev Cell Club."
+  },
+  "/404": {
+    "title": "Page not found | Dev Cell Club",
+    "description": "This page could not be found. Return to the Dev Cell Club homepage."
+  }
+}

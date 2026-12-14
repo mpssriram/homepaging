@@ -8,11 +8,6 @@ export const COCKPIT_FRAME_COUNT = 240;
 // fill a phone screen with "cover" and never read like a landscape clip.
 export const COCKPIT_MOBILE_PORTRAIT_FRAME_COUNT = 120;
 
-// Legacy landscape mobile sequence (AUTOx480, ~853x480 16:9) served from
-// /cockpit-mobile, prepared by scripts/prepare-mobile-frames.mjs. Retained as a
-// fallback (e.g. the reduced-motion still) now that the portrait set is primary.
-export const COCKPIT_MOBILE_FRAME_COUNT = 120;
-
 const frameName = (index: number, ext: "webp" | "jpg") =>
   `frame_${String(index).padStart(4, "0")}.${ext}`;
 

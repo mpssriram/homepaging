@@ -5,6 +5,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { prefersLightweightView } from "../../lib/graphics";
 import { useImagePreloader } from "../../hooks/useImagePreloader";
 import { useMobileViewport } from "../../hooks/useMobileViewport";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -40,10 +41,7 @@ export function CockpitHero() {
       : override === "desktop"
         ? false
         : isMobileViewport;
-  // The portrait frames are already vertical, so the phone fills with "cover"
-  // (no blurred bands, no landscape-clip look). Desktop stays "cover" too.
-  const fitMode = "cover";
-  const shouldUseStaticFallback = reducedMotion;
+  const shouldUseStaticFallback = reducedMotion || prefersLightweightView();
   // Mobile and desktop are independent sequences with their own frame counts;
   // both play full-length, mapped across the same scroll progress.
   const frameCount = isMobile
@@ -69,16 +67,11 @@ export function CockpitHero() {
     [0.82, 0.9, 1],
     [0, 1, 1],
   );
-  const { getNearestLoadedFrame, preloadFrameWindow } = useImagePreloader({
+  const { failed, getNearestLoadedFrame, preloadFrameWindow } = useImagePreloader({
     frameCount,
     getFrameSrc,
     enabled: !shouldUseStaticFallback,
-    batchSize: isMobile ? 2 : 3,
     frameStep,
-    maxLoadedFrames: isMobile ? 72 : 72,
-    preloadDelayMs: isMobile ? 80 : 96,
-    startFrame: sequenceStartFrame,
-    endFrame: sequenceEndFrame,
   });
 
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
@@ -96,7 +89,7 @@ export function CockpitHero() {
       sequenceEndFrame,
     );
     frameIndexRef.current = nextFrame;
-    preloadFrameWindow(nextFrame, isMobile ? 8 : 16);
+    preloadFrameWindow(nextFrame);
 
     if (!hasEntered && progress > 0.02) {
       setHasEntered(true);
@@ -104,8 +97,10 @@ export function CockpitHero() {
   });
 
   useEffect(() => {
-    frameIndexRef.current = sequenceStartFrame;
-  }, [sequenceStartFrame]);
+    const progress = Math.min(scrollYProgress.get() / 0.86, 1);
+    frameIndexRef.current = 1 + Math.round(progress * (frameCount - 1));
+    preloadFrameWindow(frameIndexRef.current);
+  }, [frameCount, scrollYProgress, preloadFrameWindow, shouldUseStaticFallback]);
 
   if (shouldUseStaticFallback) {
     return (
@@ -124,15 +119,18 @@ export function CockpitHero() {
   return (
     <section className="cockpit-hero" id="top" ref={sectionRef}>
       <motion.div className="sticky-viewport">
-        <CockpitCanvasSequence
-          frameIndexRef={frameIndexRef}
-          frameCount={frameCount}
-          getNearestLoadedFrame={getNearestLoadedFrame}
-          maxDevicePixelRatio={isMobile ? 1 : 1.5}
-          minDevicePixelRatio={isMobile ? 1 : 0.65}
-          maxCanvasPixels={isMobile ? 1_000_000 : 2_000_000}
-          fitMode={fitMode}
-        />
+        <img className="cockpit-poster" src="/cockpit-poster.webp" alt="" />
+        {!failed && (
+          <CockpitCanvasSequence
+            key={frameCount}
+            frameIndexRef={frameIndexRef}
+            frameCount={frameCount}
+            getNearestLoadedFrame={getNearestLoadedFrame}
+            maxDevicePixelRatio={isMobile ? 1 : 1.5}
+            minDevicePixelRatio={isMobile ? 1 : 0.65}
+            maxCanvasPixels={isMobile ? 1_000_000 : 2_000_000}
+          />
+        )}
         <HeroOverlay
           acquireOpacity={acquireOpacity}
           cueOpacity={cueOpacity}

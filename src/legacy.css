@@ -66,6 +66,7 @@ p {
   top: 0;
 }
 
+.cockpit-poster,
 .static-hero img,
 .hero-canvas {
   display: block;
@@ -77,7 +78,7 @@ p {
 .hero-canvas {
   position: absolute;
   inset: 0;
-  background: #000;
+  background: transparent;
 }
 
 .hero-overlay {
@@ -439,8 +440,7 @@ main [id] {
 
 .cockpit-hero,
 .sticky-viewport,
-.static-hero,
-.hero-canvas {
+.static-hero {
   background: #01050f;
 }
 
@@ -985,3 +985,8 @@ main [id] {
 }
 
 /* ---------- DecryptedText (navbar brand) ---------- */
+
+.site-page--home { overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+}

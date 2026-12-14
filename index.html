@@ -14,10 +14,9 @@
       property="og:description"
       content="Dev Cell Club is a student developer community for builders, experimenters, and future-facing ideas."
     />
-    <meta property="og:url" content="https://homepaging.vercel.app/" />
     <meta
       property="og:image"
-      content="https://homepaging.vercel.app/cockpit-poster.webp"
+      content="/cockpit-poster.webp"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Dev Cell Club" />
@@ -27,12 +26,19 @@
     />
     <meta
       name="twitter:image"
-      content="https://homepaging.vercel.app/cockpit-poster.webp"
+      content="/cockpit-poster.webp"
     />
     <title>Dev Cell Club</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="padding: 2rem">
+        <h1>Dev Cell Club</h1>
+        <p>Student developers at IIT Mandi. Contact us for sessions, projects or help joining.</p>
+        <a href="mailto:hello@devcell.club">hello@devcell.club</a>
+        <p><a href="/">Reload the homepage</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

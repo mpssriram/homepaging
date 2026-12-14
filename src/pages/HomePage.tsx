@@ -1,5 +1,7 @@
 import { motion } from "framer-motion";
-import { lazy, Suspense, type ReactNode } from "react";
+import { reportFailure } from "../lib/diagnostics";
+import { prefersLightweightView, supportsWebGL } from "../lib/graphics";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { CockpitHero } from "../components/cinematic-hero/CockpitHero";
 import { Magnet } from "../components/ui/Magnet";
 import { Reveal } from "../components/ui/Reveal";
@@ -7,23 +9,71 @@ import { ShinyText } from "../components/ui/ShinyText";
 import { useParallax } from "../hooks/useParallax";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { homePrograms, homeSpecs, waysIn, workPreview } from "./homeData";
-import { shippedProjects } from "./shippedProjects";
 
 const HomeDroneHero = lazy(
   () => import("../components/cinematic-hero/HomeDroneHero"),
 );
 
-function DeferredHomeDroneHero() {
-  // Code-split (lazy) so the heavy R3F/Three.js chunk doesn't bloat the
-  // initial bundle, but fetch it right away instead of waiting for scroll
-  // proximity — the cockpit's 235vh scroll-through gives it plenty of time to
-  // arrive before it's actually needed, so this section never shows a blank
-  // gap when the cockpit's sticky pin releases. The Canvas inside HomeDroneHero
-  // still defers WebGL/Three.js scene creation until it's truly in view.
+function StaticIntroduction({ retry = false }: { retry?: boolean }) {
   return (
-    <Suspense fallback={<div aria-hidden="true" className="min-h-screen" />}>
-      <HomeDroneHero />
-    </Suspense>
+    <section className="content-section flex min-h-screen flex-col items-start justify-center gap-5">
+      <p className="eyebrow">IIT Mandi</p>
+      <h1 className="font-display text-5xl font-bold uppercase">Build with the cell.</h1>
+      <p>Meet student developers, learn together and contribute to a project.</p>
+      <div className="flex flex-wrap gap-6">
+        <a className="text-link" href="/community">Enter Community</a>
+        <a className="text-link" href="/projects">See Projects</a>
+      </div>
+      {retry && <button className="text-link" onClick={() => window.location.reload()}>
+        Reload to retry the animation
+      </button>}
+    </section>
+  );
+}
+
+class DroneBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    reportFailure("drone");
+  }
+  render() {
+    return this.state.failed ? <StaticIntroduction retry /> : this.props.children;
+  }
+}
+
+function DeferredHomeDroneHero() {
+  const reducedMotion = useReducedMotion();
+  const marker = useRef<HTMLDivElement>(null);
+  const [nearby, setNearby] = useState(false);
+
+  useEffect(() => {
+    if (!marker.current || !("IntersectionObserver" in window)) {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearby(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "320px 0px" });
+    observer.observe(marker.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={marker} className="min-h-screen">
+      {nearby && !reducedMotion && !prefersLightweightView() && supportsWebGL() ? (
+        <DroneBoundary>
+          <Suspense fallback={<StaticIntroduction />}>
+            <HomeDroneHero />
+          </Suspense>
+        </DroneBoundary>
+      ) : <StaticIntroduction />}
+    </div>
   );
 }
 
@@ -159,8 +209,6 @@ function ProgramsSection() {
 }
 
 function WorkPreview() {
-  const hasShippedProjects = shippedProjects.length > 0;
-
   return (
     <section aria-labelledby="work-heading" className="content-section pt-0">
       <Reveal>
@@ -171,7 +219,7 @@ function WorkPreview() {
               className="mt-4 font-display text-[clamp(2.1rem,5.8vw,4.4rem)] font-bold uppercase leading-[0.94] tracking-[-0.045em]"
               id="work-heading"
             >
-              {hasShippedProjects ? "Shipped by students." : workPreview.title}
+              {workPreview.title}
             </h2>
           </div>
           <a className="text-link" href="/projects">
@@ -180,42 +228,9 @@ function WorkPreview() {
         </div>
       </Reveal>
 
-      {hasShippedProjects ? (
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {shippedProjects.map((project, index) => (
-            <Reveal delay={index * 0.06} key={project.title}>
-              <a
-                className="card-standard group flex h-full min-h-[14rem] flex-col p-6"
-                href={project.link}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {project.stack ? (
-                  <span className="type-label text-accent-cyan-soft">
-                    {project.stack}
-                  </span>
-                ) : null}
-                <h3 className="mt-4 font-display text-[1.5rem] font-semibold uppercase leading-tight">
-                  {project.title}
-                </h3>
-                <p className="type-body mt-3 flex-1">{project.description}</p>
-                {project.builders ? (
-                  <p className="type-label mt-4 text-text-muted">
-                    {project.builders}
-                  </p>
-                ) : null}
-                <span className="text-link mt-4 text-accent-cyan group-hover:text-white">
-                  View <span aria-hidden="true">-&gt;</span>
-                </span>
-              </a>
-            </Reveal>
-          ))}
-        </div>
-      ) : (
-        <Reveal>
-          <p className="type-body mt-6 max-w-[42rem]">{workPreview.description}</p>
-        </Reveal>
-      )}
+      <Reveal>
+        <p className="type-body mt-6 max-w-[42rem]">{workPreview.description}</p>
+      </Reveal>
     </section>
   );
 }
@@ -313,9 +328,10 @@ function JoinSection() {
             </a>
           </Magnet>
           <a className="primary-link !mt-0" href="/community">
-            Read the manifesto first
+            Explore the community
           </a>
         </div>
+        <p className="mt-6 break-words">hello@devcell.club</p>
       </Reveal>
     </motion.section>
   );
@@ -326,9 +342,6 @@ export function HomePage() {
     <div className="site-page site-page--home cinematic-page">
       <main className="cinematic-page__content">
         <CockpitHero />
-        {/* The R3F drone scene renders on every viewport; mobile adds a gyro
-            tilt (see HomeDroneHero). It stays lazy + IntersectionObserver-gated,
-            so off-screen it costs nothing. */}
         <DeferredHomeDroneHero />
         <AboutSection />
         <ProgramsSection />

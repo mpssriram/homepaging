@@ -3,7 +3,7 @@ import {
   useMotionValueEvent,
   useScroll,
 } from "framer-motion";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMobileViewport } from "../../hooks/useMobileViewport";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { sessionStatus } from "../../pages/homeData";
@@ -22,6 +22,7 @@ export function Navbar() {
   const [isPinned, setIsPinned] = useState(true);
   const [hasScrolled, setHasScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "/", label: "Home" },
     { href: "/community", label: "Community" },
@@ -196,10 +197,22 @@ export function Navbar() {
             }}
           />
         </motion.a>
-        <div className="relative md:hidden">
+        <div
+          className="relative md:hidden"
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === "Escape" && isMenuOpen) {
+              setIsMenuOpen(false);
+              menuButton.current?.focus();
+            }
+          }}
+        >
           <button
             aria-expanded={isMenuOpen}
-            aria-label="Open navigation menu"
+            ref={menuButton}
+            aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             className="cockpit-mobile-menu-button"
             onClick={() => setIsMenuOpen((current) => !current)}
             type="button"

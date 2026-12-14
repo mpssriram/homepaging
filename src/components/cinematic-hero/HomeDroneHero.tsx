@@ -56,7 +56,7 @@ function Wireframe({
   const color =
     material === "accent" ? "#ff3b6b" : "#8beaff";
   const fallbackOpacity =
-    material === "dim" ? 0.45 : material === "accent" ? 0.85 : 0.85;
+    material === "dim" ? 0.45 : 0.85;
 
   return (
     <lineSegments>
@@ -346,6 +346,7 @@ export function HomeDroneHero() {
     margin: "320px 0px 320px 0px",
   });
   const isDroneActive = isInView && !reducedMotion;
+  const [lost, setLost] = useState(false);
   const [hasPreparedScene, setHasPreparedScene] = useState(false);
   const currentYear = new Date().getFullYear();
   const { scrollYProgress } = useScroll({
@@ -396,7 +397,7 @@ export function HomeDroneHero() {
     const section = sectionRef.current;
     const target = tiltRef.current;
 
-    if (!hasPreparedScene || !section || !target) {
+    if (lost || !hasPreparedScene || !section || !target) {
       return;
     }
 
@@ -412,7 +413,7 @@ export function HomeDroneHero() {
       gyroRef.current = null;
       setShowTiltButton(false);
     };
-  }, [hasPreparedScene]);
+  }, [hasPreparedScene, lost]);
 
   const handleEnableTilt = async () => {
     const controller = gyroRef.current;
@@ -426,6 +427,8 @@ export function HomeDroneHero() {
       setShowTiltButton(false);
     }
   };
+
+  if (lost) throw new Error("Drone graphics context lost");
 
   return (
     <motion.section
@@ -442,6 +445,9 @@ export function HomeDroneHero() {
             {hasPreparedScene ? (
               <Canvas
                 aria-hidden="true"
+                onCreated={({ gl }) => {
+                  gl.domElement.addEventListener("webglcontextlost", () => setLost(true), { once: true });
+                }}
                 camera={{ position: [-2.5, 1.2, 10], fov: 28 }}
                 dpr={[0.8, 1.15]}
                 frameloop={isDroneActive ? "always" : "demand"}

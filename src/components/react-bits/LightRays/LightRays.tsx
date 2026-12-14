@@ -1,3 +1,5 @@
+import { prefersLightweightView, supportsWebGL } from "../../../lib/graphics";
+import { reportFailure } from "../../../lib/diagnostics";
 import { useEffect, useRef, useState, type FC } from "react";
 import { Mesh, Program, Renderer, Triangle } from "ogl";
 
@@ -148,6 +150,7 @@ const LightRays: FC<LightRaysProps> = ({
       cleanupFunctionRef.current = null;
     }
 
+    let cancelled = false;
     const initializeWebGL = async () => {
       if (!containerRef.current) {
         return;
@@ -155,9 +158,8 @@ const LightRays: FC<LightRaysProps> = ({
 
       await new Promise((resolve) => setTimeout(resolve, 10));
 
-      if (!containerRef.current) {
-        return;
-      }
+      if (cancelled || !containerRef.current || prefersLightweightView() ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches || !supportsWebGL()) return;
 
       const renderer = new Renderer({
         dpr: Math.min(window.devicePixelRatio, 2),
@@ -357,6 +359,12 @@ void main() {
         }
       };
 
+      const onLoss = () => {
+        reportFailure("background");
+        cleanupFunctionRef.current?.();
+        cleanupFunctionRef.current = null;
+      };
+      gl.canvas.addEventListener("webglcontextlost", onLoss);
       window.addEventListener("resize", updatePlacement);
       updatePlacement();
       animationIdRef.current = requestAnimationFrame(loop);
@@ -367,6 +375,7 @@ void main() {
           animationIdRef.current = null;
         }
 
+        gl.canvas.removeEventListener("webglcontextlost", onLoss);
         window.removeEventListener("resize", updatePlacement);
 
         try {
@@ -390,9 +399,12 @@ void main() {
       };
     };
 
-    initializeWebGL();
+    initializeWebGL().catch(() => {
+      reportFailure("background");
+    });
 
     return () => {
+      cancelled = true;
       if (cleanupFunctionRef.current) {
         cleanupFunctionRef.current();
         cleanupFunctionRef.current = null;

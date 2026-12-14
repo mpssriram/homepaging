@@ -10,15 +10,17 @@ import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { TeamPage } from "./pages/TeamPage";
+import metadata from "./pages/metadata.json";
 
-const pageTitles: Record<string, string> = {
-  "/": "Dev Cell Club",
-  "/about": "About | Dev Cell Club",
-  "/community": "Community | Dev Cell Club",
-  "/team": "Team | Dev Cell Club",
-  "/events": "Events | Dev Cell Club",
-  "/projects": "Projects | Dev Cell Club",
-};
+const pages: Record<string, { title: string; description: string }> = metadata;
+
+function normalizePath(path: string) {
+  const clean = path.replace(/\/+$/, "") || "/";
+  if (clean === "/index.html") return "/";
+  if (clean === "/about" || clean === "/about.html") return "/community";
+  if (clean.endsWith(".html") && pages[clean.slice(0, -5)]) return clean.slice(0, -5);
+  return clean;
+}
 
 type RouteState = {
   pathname: string;
@@ -27,7 +29,7 @@ type RouteState = {
 
 function readRoute(): RouteState {
   return {
-    pathname: window.location.pathname.replace(/\/+$/, "") || "/",
+    pathname: normalizePath(window.location.pathname),
     hash: window.location.hash,
   };
 }
@@ -44,7 +46,7 @@ function readSameOriginReferrerPathname() {
       return null;
     }
 
-    return referrerUrl.pathname.replace(/\/+$/, "") || "/";
+    return normalizePath(referrerUrl.pathname);
   } catch {
     return null;
   }
@@ -82,6 +84,9 @@ export function App() {
   const syncRoute = useCallback(() => {
     const nextRoute = readRoute();
 
+    if (pages[nextRoute.pathname] && window.location.pathname !== nextRoute.pathname && nextRoute.pathname !== "/404") {
+      window.history.replaceState(window.history.state, "", nextRoute.pathname + window.location.search + nextRoute.hash);
+    }
     beginRouteTransition(nextRoute.pathname);
     setRoute(nextRoute);
   }, [beginRouteTransition]);
@@ -141,12 +146,12 @@ export function App() {
       event.preventDefault();
 
       const nextPathname =
-        nextUrl.pathname.replace(/\/+$/, "") || "/";
+        normalizePath(nextUrl.pathname);
       const nextHash = nextUrl.hash;
-      const nextRoute = `${nextPathname}${nextHash}`;
+      const nextRoute = `${nextPathname}${nextUrl.search}${nextHash}`;
       const currentPathname =
-        window.location.pathname.replace(/\/+$/, "") || "/";
-      const currentRoute = `${currentPathname}${window.location.hash}`;
+        normalizePath(window.location.pathname);
+      const currentRoute = `${currentPathname}${window.location.search}${window.location.hash}`;
 
       if (nextRoute !== currentRoute) {
         if (nextPathname !== currentPathname) {
@@ -177,13 +182,11 @@ export function App() {
     window.addEventListener("popstate", syncRoute);
     window.addEventListener("resize", syncScrollbarCompensation);
     window.addEventListener("click", handleNavigationClick, true);
-    document.addEventListener("click", handleNavigationClick, true);
 
     return () => {
       window.removeEventListener("popstate", syncRoute);
       window.removeEventListener("resize", syncScrollbarCompensation);
       window.removeEventListener("click", handleNavigationClick, true);
-      document.removeEventListener("click", handleNavigationClick, true);
     };
   }, [handleNavigationClick, syncRoute]);
 
@@ -215,28 +218,13 @@ export function App() {
   }, [beginRouteTransition]);
 
   useEffect(() => {
-    document.title =
-      pageTitles[route.pathname] ?? "Page not found | Dev Cell Club";
+    const { title, description } = pages[route.pathname] ?? metadata["/404"];
+    document.title = title;
+    document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]')
+      .forEach(tag => tag.setAttribute("content", title));
+    document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+      .forEach(tag => tag.setAttribute("content", description));
   }, [route.pathname]);
-
-  useEffect(() => {
-    if (route.hash) {
-      window.requestAnimationFrame(() => {
-        const targetId = route.hash.slice(1);
-        const element = document.getElementById(targetId);
-
-        if (element) {
-          element.scrollIntoView({ block: "start" });
-        } else {
-          window.scrollTo(0, 0);
-        }
-      });
-
-      return;
-    }
-
-    window.scrollTo(0, 0);
-  }, [route.hash, route.pathname]);
 
   return (
     <div>
@@ -278,7 +266,7 @@ export function App() {
             ease: [0.16, 1, 0.3, 1],
           }}
         >
-          {renderPage(route.pathname)}
+          <RouteContent route={route} />
         </motion.div>
       </AnimatePresence>
     </div>
@@ -289,7 +277,6 @@ function renderPage(pathname: string) {
   switch (pathname) {
     case "/":
       return <HomePage />;
-    case "/about":
     case "/community":
       return <CommunityPage />;
     case "/team":
@@ -305,7 +292,6 @@ function renderPage(pathname: string) {
 
 function getBackgroundVariant(pathname: string): SiteBackgroundVariant {
   switch (pathname) {
-    case "/about":
     case "/community":
       return "community";
     case "/team":
@@ -317,4 +303,15 @@ function getBackgroundVariant(pathname: string): SiteBackgroundVariant {
     default:
       return "home";
   }
+}
+
+// Mount inside the keyed transition so the destination exists before scrolling.
+function RouteContent({ route }: { route: RouteState }) {
+  useEffect(() => {
+    const target = document.getElementById(route.hash.slice(1));
+    if (target) target.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+  }, [route]);
+
+  return renderPage(route.pathname);
 }

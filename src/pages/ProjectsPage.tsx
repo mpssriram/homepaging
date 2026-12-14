@@ -1,3 +1,4 @@
+import { SectionHeader } from "../components/ui/SectionHeader";
 import { motion } from "framer-motion";
 import { Navbar } from "../components/cinematic-hero/Navbar";
 import { Magnet } from "../components/ui/Magnet";
@@ -6,7 +7,10 @@ import { SignalAside } from "../components/ui/SignalAside";
 import { TiltedCard } from "../components/ui/TiltedCard";
 import { useParallaxPair } from "../hooks/useParallax";
 
-type BuildItem = { title: string; stage: string; stack: string; status: string; description: string; href: string };
+type BuildItem = { title: string; stage: string; stack: string; status: string; description: string };
+
+const buildEmail = (title: string) =>
+  "mailto:hello@devcell.club?subject=" + encodeURIComponent("I would like to work on " + title);
 
 const featuredBuild: BuildItem = {
   title: "Dev Cell Club Platform",
@@ -14,36 +18,15 @@ const featuredBuild: BuildItem = {
   stack: "React / UI System",
   status: "Core Project",
   description: "The shared home for Dev Cell: community info, events, projects, and the small systems that help students keep building.",
-  href: "mailto:hello@devcell.club?subject=Dev%20Cell%20Club%20Platform",
 };
 
 const activeBuilds: BuildItem[] = [
-  { title: "Event Board", stage: "Prototype", stack: "Frontend / Data Views", status: "Needs UI Help", description: "A cleaner way to show upcoming sessions, registration links, and event updates.", href: "/events#upcoming-schedule" },
-  { title: "Community Onboarding", stage: "Weekly Ops", stack: "Guides / Feedback", status: "Needs Builders", description: "A simple flow for welcoming new members, sharing first tasks, and collecting review notes.", href: "/community#community-join" },
-  { title: "Starter Kits", stage: "Ongoing", stack: "Docs / Templates", status: "Good First Task", description: "Small repos, setup notes, and templates that help new contributors start faster.", href: "/community#community-join" },
+  { title: "Event Board", stage: "Prototype", stack: "Frontend / Data Views", status: "Needs UI Help", description: "A cleaner way to show upcoming sessions, registration links, and event updates." },
+  { title: "Community Onboarding", stage: "Weekly Ops", stack: "Guides / Feedback", status: "Needs Builders", description: "A simple flow for welcoming new members, sharing first tasks, and collecting review notes." },
+  { title: "Starter Kits", stage: "Ongoing", stack: "Docs / Templates", status: "Good First Task", description: "Small repos, setup notes, and templates that help new contributors start faster." },
 ];
 
 const starterSteps = ["Pick one build", "Take one small task", "Ship it with feedback"];
-
-function SectionHeader({
-  eyebrow,
-  title,
-  text,
-  centered = false,
-}: {
-  eyebrow: string;
-  title: string;
-  text?: string;
-  centered?: boolean;
-}) {
-  return (
-    <div className={`max-w-[56rem] min-w-0${centered ? " mx-auto text-center" : ""}`}>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="font-display text-[clamp(2.8rem,7vw,5.8rem)] font-bold tracking-[-0.055em] leading-[0.92] uppercase mt-[1.1rem]">{title}</h2>
-      {text && <p className={`text-text-dim text-[0.84rem] leading-[1.85] max-w-[42rem] mt-[1.15rem]${centered ? " mx-auto" : ""}`}>{text}</p>}
-    </div>
-  );
-}
 
 export function ProjectsPage() {
   const { ref: heroRef, yA: gridY, yB: frameY } = useParallaxPair(18, 36);
@@ -77,7 +60,7 @@ export function ProjectsPage() {
               <p className="max-w-[42rem] mt-4 text-[#d6ecf8] text-[0.88rem] leading-[1.82]">{featuredBuild.description}</p>
               <div className="flex flex-wrap gap-[0.85rem] mt-[0.4rem]">
                 <Magnet>
-                  <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(255,59,107,0.38)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[linear-gradient(180deg,rgba(255,59,107,0.18),rgba(255,99,124,0.06))] shadow-[inset_0_0_1.4rem_rgba(255,59,107,0.08)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#fff5f7] hover:bg-[linear-gradient(135deg,#ff3b6b,#ff637c)] focus-visible:text-[#fff5f7] focus-visible:bg-[linear-gradient(135deg,#ff3b6b,#ff637c)]" href={featuredBuild.href}>Join This Build</a>
+                  <a className="inline-flex items-center justify-center mt-8 px-[1.3rem] py-4 border border-[rgba(255,59,107,0.38)] text-[#c5f8ff] text-[0.68rem] tracking-[0.16em] uppercase bg-[linear-gradient(180deg,rgba(255,59,107,0.18),rgba(255,99,124,0.06))] shadow-[inset_0_0_1.4rem_rgba(255,59,107,0.08)] transition-[color,background,border-color,box-shadow] duration-180 ease-out hover:text-[#fff5f7] hover:bg-[linear-gradient(135deg,#ff3b6b,#ff637c)] focus-visible:text-[#fff5f7] focus-visible:bg-[linear-gradient(135deg,#ff3b6b,#ff637c)]" href={buildEmail(featuredBuild.title)}>Join This Build</a>
                 </Magnet>
               </div>
             </div>
@@ -101,7 +84,7 @@ export function ProjectsPage() {
                       <span className="inline-flex px-[0.62rem] py-[0.42rem] border border-[rgba(255,59,107,0.16)] text-[#e0f2fe] bg-[rgba(10,25,45,0.58)] text-[0.58rem] tracking-[0.16em] uppercase">{build.stack}</span>
                     </div>
                     <p className="mt-3 text-text-dim text-[0.82rem] leading-[1.78] flex-1">{build.description}</p>
-                    <a className="w-fit mt-auto pt-[1.25rem] text-[#e0f2fe] text-[0.68rem] tracking-[0.16em] uppercase hover:text-accent-cyan focus-visible:text-accent-cyan transition-colors duration-180 ease-out" href={build.href}>View Build Brief</a>
+                    <a className="w-fit mt-auto pt-[1.25rem] text-[#e0f2fe] text-[0.68rem] tracking-[0.16em] uppercase hover:text-accent-cyan focus-visible:text-accent-cyan transition-colors duration-180 ease-out" href={buildEmail(build.title)}>Email About This Build</a>
                   </div>
                 </TiltedCard>
               </Reveal>

@@ -4,8 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test": "npm run build && playwright test",
+    "predev": "npm run frames:mobile && npm run frames:mobile-portrait",
     "dev": "vite",
-    "build": "npm run frames:mobile && npm run frames:mobile-portrait && tsc -b && vite build",
+    "build": "npm run frames:mobile && npm run frames:mobile-portrait && tsc -b && vite build && node scripts/finish-build.mjs",
     "prepare:cockpit": "node scripts/prepare-cockpit-sequence.mjs",
     "frames:mobile": "node scripts/prepare-mobile-frames.mjs",
     "frames:mobile-portrait": "node scripts/prepare-mobile-portrait-frames.mjs",
@@ -15,16 +17,15 @@
   "dependencies": {
     "@react-three/fiber": "^9.6.1",
     "@tailwindcss/vite": "^4.3.0",
-    "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "ogl": "^1.0.11",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "three": "^0.184.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@types/three": "^0.184.1",

@@ -1,3 +1,4 @@
+import { SectionHeader } from "../components/ui/SectionHeader";
 import { motion } from "framer-motion";
 import { Navbar } from "../components/cinematic-hero/Navbar";
 import { CommandBand } from "../components/ui/CommandBand";
@@ -13,6 +14,7 @@ type CardItem = {
 };
 
 type ValueCard = CardItem & {
+  href: string;
   badgeTop: string;
   badgeMain: string;
   variant: "cyan" | "red" | "blue";
@@ -25,6 +27,7 @@ type StartStep = CardItem & {
 const valueCards: ValueCard[] = [
   {
     title: "Learn",
+    href: "/events#upcoming-schedule",
     text: "Pick up web basics, Git, APIs, deployment, and modern tools through hands-on sessions.",
     badgeTop: "PATH",
     badgeMain: "01",
@@ -32,6 +35,7 @@ const valueCards: ValueCard[] = [
   },
   {
     title: "Build",
+    href: "/projects#active-builds",
     text: "Join small teams working on websites, dashboards, club tools, and campus ideas.",
     badgeTop: "MAKE",
     badgeMain: "02",
@@ -39,6 +43,7 @@ const valueCards: ValueCard[] = [
   },
   {
     title: "Get Help",
+    href: "#community-join",
     text: "Ask doubts, review code, debug with seniors, and learn without pretending to know everything.",
     badgeTop: "HELP",
     badgeMain: "03",
@@ -46,6 +51,7 @@ const valueCards: ValueCard[] = [
   },
   {
     title: "Ship",
+    href: "/projects",
     text: "Turn practice into live demos, GitHub links, hackathon builds, and portfolio-ready work.",
     badgeTop: "LIVE",
     badgeMain: "04",
@@ -64,26 +70,6 @@ const communitySignals = [
   { label: "Live Rhythm", value: "Weekly Builds", text: "Workshops and build nights keep the community moving." },
   { label: "Support Layer", value: "Mentor Active", text: "Seniors and peers help when you get stuck." },
 ];
-
-function SectionHeader({
-  eyebrow,
-  title,
-  text,
-  centered = false,
-}: {
-  eyebrow: string;
-  title: string;
-  text?: string;
-  centered?: boolean;
-}) {
-  return (
-    <div className={`max-w-[56rem] min-w-0${centered ? " mx-auto text-center" : ""}`}>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="font-display text-[clamp(2.8rem,7vw,5.8rem)] font-bold tracking-[-0.055em] leading-[0.92] uppercase mt-[1.1rem]">{title}</h2>
-      {text && <p className={`text-text-dim text-[0.84rem] leading-[1.85] max-w-[42rem] mt-[1.2rem] overflow-wrap-break-word${centered ? " mx-auto" : ""}`}>{text}</p>}
-    </div>
-  );
-}
 
 export function CommunityPage() {
   const { ref: heroRef, yA: gridY, yB: frameY } = useParallaxPair(18, 36);
@@ -136,7 +122,7 @@ export function CommunityPage() {
           <div className="grid gap-[1.2rem] mt-[2.8rem] sm:grid-cols-2 lg:grid-cols-4">
             {valueCards.map((card) => (
               <Reveal key={card.title}>
-                <Dev3DCard title={card.title} description={card.text} ctaLabel="Explore" badgeTop={card.badgeTop} badgeMain={card.badgeMain} variant={card.variant} />
+                <Dev3DCard href={card.href} title={card.title} description={card.text} ctaLabel="Explore" badgeTop={card.badgeTop} badgeMain={card.badgeMain} variant={card.variant} />
               </Reveal>
             ))}
           </div>
@@ -179,7 +165,7 @@ export function CommunityPage() {
         <footer className="flex items-center justify-between w-[min(calc(100%-3rem),72rem)] mx-auto py-8 text-text-muted text-[0.58rem] tracking-[0.18em] uppercase">
           <a href="/" className="text-text-primary">Dev Cell Club</a>
           <div className="flex flex-wrap gap-4 justify-center">
-            <a href="https://github.com/" rel="noreferrer" target="_blank" className="hover:text-accent-cyan focus-visible:text-accent-cyan">GitHub</a>
+            <a href="/projects" className="hover:text-accent-cyan focus-visible:text-accent-cyan">Projects</a>
             <a href="mailto:hello@devcell.club" className="hover:text-accent-cyan focus-visible:text-accent-cyan">Email</a>
             <a href="#community-join" className="hover:text-accent-cyan focus-visible:text-accent-cyan">Community</a>
           </div>

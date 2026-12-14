@@ -1,295 +1,131 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { reportFailure } from "../lib/diagnostics";
 
-type UseImagePreloaderOptions = {
+export type LoadedFrame = { index: number; image: HTMLImageElement };
+type Options = {
   frameCount: number;
+  frameStep: number;
   getFrameSrc: (index: number) => string;
-  enabled?: boolean;
-  batchSize?: number;
-  frameStep?: number;
-  startFrame?: number;
-  endFrame?: number;
-  maxLoadedFrames?: number;
-  preloadDelayMs?: number;
+  enabled: boolean;
 };
 
-export type LoadedFrame = {
-  index: number;
-  image: HTMLImageElement;
-};
+const concurrency = 3;
+const failureLimit = 6;
+const cacheLimit = 16;
 
-export function useImagePreloader({
-  frameCount,
-  getFrameSrc,
-  enabled = true,
-  batchSize = 8,
-  frameStep = 1,
-  startFrame = 1,
-  endFrame = frameCount,
-  maxLoadedFrames = Number.POSITIVE_INFINITY,
-  preloadDelayMs = 64,
-}: UseImagePreloaderOptions) {
-  const imagesRef = useRef(new Map<number, HTMLImageElement>());
-  const requestedRef = useRef(new Set<number>());
-  const loadedOrderRef = useRef<number[]>([]);
-  const loadedVersionRef = useRef(0);
-  const nearestCacheRef = useRef<{
-    targetFrame: number;
-    version: number;
-    result: LoadedFrame | null;
-  } | null>(null);
-  const [isInitialFrameReady, setIsInitialFrameReady] = useState(false);
-  const safeStartFrame = useMemo(
-    () => Math.min(Math.max(1, startFrame), frameCount),
-    [frameCount, startFrame],
-  );
-  const safeEndFrame = useMemo(
-    () => Math.min(Math.max(safeStartFrame, endFrame), frameCount),
-    [endFrame, frameCount, safeStartFrame],
-  );
-
-  const safeFrameStep = useMemo(
-    () => Math.max(1, Math.floor(frameStep)),
-    [frameStep],
-  );
-
-  const snapToPreloadFrame = useCallback(
-    (frame: number) => {
-      if (frame <= safeStartFrame) {
-        return safeStartFrame;
-      }
-
-      if (frame >= safeEndFrame) {
-        return safeEndFrame;
-      }
-
-      const offset = Math.round((frame - safeStartFrame) / safeFrameStep);
-      return Math.min(
-        safeEndFrame,
-        Math.max(safeStartFrame, safeStartFrame + offset * safeFrameStep),
-      );
-    },
-    [safeEndFrame, safeFrameStep, safeStartFrame],
-  );
-
-  const rememberLoadedFrame = useCallback(
-    (index: number, image: HTMLImageElement) => {
-      imagesRef.current.set(index, image);
-      loadedOrderRef.current = [
-        ...loadedOrderRef.current.filter((frameIndex) => frameIndex !== index),
-        index,
-      ];
-
-      while (
-        loadedOrderRef.current.length > maxLoadedFrames &&
-        loadedOrderRef.current.length > 0
-      ) {
-        const evictedFrame = loadedOrderRef.current.shift();
-
-        if (evictedFrame !== undefined && evictedFrame !== safeStartFrame) {
-          imagesRef.current.delete(evictedFrame);
-          requestedRef.current.delete(evictedFrame);
-        }
-      }
-
-      loadedVersionRef.current += 1;
-      nearestCacheRef.current = null;
-
-      if (index === safeStartFrame) {
-        setIsInitialFrameReady(true);
-      }
-    },
-    [maxLoadedFrames, safeStartFrame],
-  );
-
-  const orderedFrames = useMemo(() => {
-    const frames = [safeStartFrame];
-
-    if (safeEndFrame > safeStartFrame) {
-      frames.push(safeEndFrame);
-    }
-
-    for (
-      let index = safeStartFrame + safeFrameStep;
-      index <= safeEndFrame;
-      index += safeFrameStep
-    ) {
-      if (index !== safeEndFrame && !frames.includes(index)) {
-        frames.push(index);
-      }
-    }
-
-    return frames;
-  }, [safeEndFrame, safeFrameStep, safeStartFrame]);
-
-  const loadFrame = useCallback(
-    (index: number) => {
-      if (!enabled || requestedRef.current.has(index)) {
-        return;
-      }
-
-      requestedRef.current.add(index);
-      const image = new Image();
-      image.decoding = "async";
-      image.fetchPriority = index === safeStartFrame ? "high" : "low";
-
-      image.onload = () => {
-        const decodedImage = image.decode?.();
-
-        if (decodedImage) {
-          decodedImage.then(
-            () => rememberLoadedFrame(index, image),
-            () => rememberLoadedFrame(index, image),
-          );
-          return;
-        }
-
-        rememberLoadedFrame(index, image);
-      };
-
-      image.onerror = () => {
-        requestedRef.current.delete(index);
-        console.warn(`Failed to load cockpit frame: ${index}`);
-      };
-
-      image.src = getFrameSrc(index);
-    },
-    [enabled, getFrameSrc, rememberLoadedFrame, safeStartFrame],
-  );
-
-  const preloadFrameWindow = useCallback(
-    (centerFrame: number, radius: number) => {
-      if (!enabled) {
-        return;
-      }
-
-      const center = snapToPreloadFrame(centerFrame);
-      const candidates = new Set<number>([safeStartFrame, safeEndFrame, center]);
-
-      for (
-        let distance = safeFrameStep;
-        distance <= radius;
-        distance += safeFrameStep
-      ) {
-        candidates.add(snapToPreloadFrame(center - distance));
-        candidates.add(snapToPreloadFrame(center + distance));
-      }
-
-      candidates.forEach((frameIndex) => loadFrame(frameIndex));
-    },
-    [
-      enabled,
-      loadFrame,
-      safeEndFrame,
-      safeFrameStep,
-      safeStartFrame,
-      snapToPreloadFrame,
-    ],
-  );
+// Keep the queue centered on the latest scroll position. Slow connections
+// skip obsolete work instead of downloading the entire animation on entry.
+export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled }: Options) {
+  const frames = useRef(new Map<number, HTMLImageElement>());
+  const requestWindow = useRef<(center: number) => void>(() => {});
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!enabled) {
-      return;
+    setFailed(false);
+    if (!enabled) return;
+    const cache = frames.current;
+    const active = new Map<number, () => void>();
+    const attempts = new Map<number, number>();
+    const cooling = new Set<number>();
+    const timers = new Set<number>();
+    let queue: number[] = [];
+    let consecutiveFailures = 0;
+    let stopped = false;
+
+    function stop() {
+      stopped = true;
+      timers.forEach(id => window.clearTimeout(id));
+      active.forEach(cancel => cancel());
+      active.clear();
+      cache.clear();
+      requestWindow.current = () => {};
     }
 
-    let cancelled = false;
-    let cursor = 0;
-    let timeoutId: number | undefined;
-
-    const loadNextBatch = () => {
-      if (cancelled) {
-        return;
+    function pump() {
+      if (stopped || document.hidden || !navigator.onLine) return;
+      while (active.size < concurrency) {
+        const index = queue.find(i => !cache.has(i) && !active.has(i) &&
+          !cooling.has(i) && (attempts.get(i) ?? 0) < 2);
+        if (index === undefined) return;
+        const image = new Image();
+        image.decoding = "async";
+        image.fetchPriority = index === 1 ? "high" : "low";
+        const timeout = window.setTimeout(() => finish(false), 10000);
+        function detach() {
+          window.clearTimeout(timeout);
+          image.onload = image.onerror = null;
+        }
+        active.set(index, () => {
+          detach();
+          image.removeAttribute("src");
+        });
+        function finish(ok: boolean) {
+          if (stopped || index === undefined) return;
+          detach();
+          active.delete(index);
+          if (ok) {
+            consecutiveFailures = 0;
+            attempts.delete(index);
+            cache.set(index, image);
+            if (cache.size > cacheLimit) {
+              const farthest = [...cache.keys()].reduce((a, b) =>
+                Math.abs(a - queue[0]) > Math.abs(b - queue[0]) ? a : b);
+              cache.delete(farthest);
+            }
+          } else {
+            image.removeAttribute("src");
+            if (++consecutiveFailures >= failureLimit) {
+              stop();
+              reportFailure("frames");
+              setFailed(true);
+              return;
+            }
+            const count = (attempts.get(index) ?? 0) + 1;
+            attempts.set(index, count);
+            if (count === 1) {
+              cooling.add(index);
+              const timer = window.setTimeout(() => {
+                timers.delete(timer);
+                cooling.delete(index);
+                pump();
+              }, 1000);
+              timers.add(timer);
+            }
+          }
+          pump();
+        }
+        image.onload = () => finish(true);
+        image.onerror = () => finish(false);
+        image.src = getFrameSrc(index);
       }
+    }
 
-      orderedFrames
-        .slice(cursor, cursor + batchSize)
-        .forEach((frameIndex) => loadFrame(frameIndex));
-
-      cursor += batchSize;
-
-      if (cursor < orderedFrames.length) {
-        timeoutId = window.setTimeout(loadNextBatch, preloadDelayMs);
-      }
+    requestWindow.current = center => {
+      const target = 1 + Math.round((center - 1) / frameStep) * frameStep;
+      queue = [...new Set([0, 1, -1, 2, -2, 3, -3, 4, -4].map(offset =>
+        Math.max(1, Math.min(frameCount, target + offset * frameStep))))];
+      pump();
     };
-
-    loadNextBatch();
-
+    requestWindow.current(1);
+    window.addEventListener("online", pump);
+    document.addEventListener("visibilitychange", pump);
     return () => {
-      cancelled = true;
-
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
+      stop();
+      window.removeEventListener("online", pump);
+      document.removeEventListener("visibilitychange", pump);
     };
-  }, [batchSize, enabled, loadFrame, orderedFrames, preloadDelayMs]);
+  }, [enabled, frameCount, frameStep, getFrameSrc]);
 
-  useEffect(() => {
-    setIsInitialFrameReady(imagesRef.current.has(safeStartFrame));
-  }, [enabled, safeStartFrame]);
-
-  const getNearestLoadedFrame = useCallback(
-    (targetFrame: number): LoadedFrame | null => {
-      const cached = nearestCacheRef.current;
-
-      if (
-        cached &&
-        cached.targetFrame === targetFrame &&
-        cached.version === loadedVersionRef.current
-      ) {
-        return cached.result;
+  const preloadFrameWindow = useCallback((center: number) => requestWindow.current(center), []);
+  const getNearestLoadedFrame = useCallback((target: number) => {
+    let nearest: LoadedFrame | null = null;
+    for (const [index, image] of frames.current) {
+      if (!nearest || Math.abs(index - target) < Math.abs(nearest.index - target)) {
+        nearest = { index, image };
       }
+    }
+    return nearest;
+  }, []);
 
-      const exactImage = imagesRef.current.get(targetFrame);
-
-      if (exactImage) {
-        const result = { index: targetFrame, image: exactImage };
-        nearestCacheRef.current = {
-          targetFrame,
-          version: loadedVersionRef.current,
-          result,
-        };
-        return result;
-      }
-
-      for (let distance = 1; distance <= frameCount; distance += 1) {
-        const previous = targetFrame - distance;
-        const next = targetFrame + distance;
-        const previousImage = imagesRef.current.get(previous);
-        const nextImage = imagesRef.current.get(next);
-
-        if (previousImage) {
-          const result = { index: previous, image: previousImage };
-          nearestCacheRef.current = {
-            targetFrame,
-            version: loadedVersionRef.current,
-            result,
-          };
-          return result;
-        }
-
-        if (nextImage) {
-          const result = { index: next, image: nextImage };
-          nearestCacheRef.current = {
-            targetFrame,
-            version: loadedVersionRef.current,
-            result,
-          };
-          return result;
-        }
-      }
-
-      nearestCacheRef.current = {
-        targetFrame,
-        version: loadedVersionRef.current,
-        result: null,
-      };
-      return null;
-    },
-    [frameCount],
-  );
-
-  return {
-    isInitialFrameReady,
-    getNearestLoadedFrame,
-    preloadFrameWindow,
-  };
+  return { failed, preloadFrameWindow, getNearestLoadedFrame };
 }

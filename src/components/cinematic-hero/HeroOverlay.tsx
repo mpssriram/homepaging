@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import type { MotionValue } from "framer-motion";
 import { CockpitAcquireCallout } from "./CockpitAcquireCallout";
 import { Navbar } from "./Navbar";
@@ -7,7 +6,6 @@ import { ScrollCue } from "./ScrollCue";
 type HeroOverlayProps = {
   acquireOpacity?: MotionValue<number> | number;
   cueOpacity?: MotionValue<number>;
-  overlayOpacity?: MotionValue<number>;
   hideScrollCue?: boolean;
   minimal?: boolean;
 };
@@ -15,12 +13,11 @@ type HeroOverlayProps = {
 export function HeroOverlay({
   acquireOpacity,
   cueOpacity,
-  overlayOpacity,
   hideScrollCue = false,
   minimal = false,
 }: HeroOverlayProps) {
   return (
-    <motion.div className="hero-overlay" style={{ opacity: overlayOpacity }}>
+    <div className="hero-overlay">
       <Navbar />
       <div className="hero-vignette" aria-hidden="true" />
       <div className="hero-top-fade" aria-hidden="true" />
@@ -33,6 +30,6 @@ export function HeroOverlay({
         </>
       )}
       {!hideScrollCue && <ScrollCue opacity={cueOpacity} />}
-    </motion.div>
+    </div>
   );
 }
