@@ -240,7 +240,7 @@ export function App() {
             opacity: 1,
             y: 0,
             scale: 1,
-            filter: "brightness(1) saturate(1)",
+            filter: "none",
           }}
           className="relative z-[1]"
           exit={{

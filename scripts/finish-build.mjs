@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 
 await mkdir("dist/cockpit-mobile", { recursive: true });
@@ -5,20 +6,23 @@ await copyFile("public/cockpit-mobile/frame_0060.jpg", "dist/cockpit-mobile/fram
 
 // Only publish expected images. Ignore local experiments and legacy sequences.
 await copyFile("public/cockpit-poster.webp", "dist/cockpit-poster.webp");
-for (const [folder, count, ext] of [
-  ["cockpit-sequence-optimized", 240, "webp"],
-  ["cockpit-mobile-portrait", 120, "jpg"],
-
+// Export the 120 frames used by each sequence, retaining the original endpoints.
+// Bound parallel encodes so a clean build also fits on small CI workers.
+for (const [folder, count, ext, width] of [
+  ["cockpit-sequence-optimized", 240, "webp", 1152],
+  ["cockpit-mobile-portrait", 120, "jpg", 540],
 ]) {
   await mkdir("dist/" + folder, { recursive: true });
-  for (let i = 1; i <= count; i++) {
-    const file = folder + "/frame_" + String(i).padStart(4, "0") + "." + ext;
-    const bytes = await readFile("public/" + file);
-    const valid = ext === "jpg"
-      ? bytes[0] === 255 && bytes[1] === 216
-      : bytes.toString("ascii", 8, 12) === "WEBP";
-    if (!valid) throw new Error("Unexpected image format in " + file);
-    await writeFile("dist/" + file, bytes);
+  const indices = Array.from({ length: 120 }, (_, i) =>
+    Math.round(i * (count - 1) / 119) + 1);
+  for (let start = 0; start < indices.length; start += 4) {
+    await Promise.all(indices.slice(start, start + 4).map(async index => {
+      const base = folder + "/frame_" + String(index).padStart(4, "0");
+      await sharp("public/" + base + "." + ext)
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 66, effort: 4 })
+        .toFile("dist/" + base + ".webp");
+    }));
   }
 }
 

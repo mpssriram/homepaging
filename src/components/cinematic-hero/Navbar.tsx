@@ -78,7 +78,7 @@ export function Navbar() {
         animate={{
           backgroundColor: hasScrolled
             ? "rgba(2, 6, 23, 0.74)"
-            : "rgba(2, 6, 23, 0.16)",
+            : isInternalPage ? "rgba(2, 6, 23, 0.16)" : "rgba(2, 6, 23, 0.5)",
           borderColor: hasScrolled
             ? "rgba(255, 59, 107, 0.2)"
             : "rgba(255, 59, 107, 0.08)",
@@ -91,7 +91,7 @@ export function Navbar() {
           marginTop: hasScrolled ? "0.75rem" : "0rem",
         }}
         aria-label="Main navigation"
-        className="mx-auto flex h-[4.25rem] items-center justify-between rounded-[1.35rem] border px-[0.8rem] text-[0.68rem] uppercase tracking-[0.18em] backdrop-blur-[16px] md:h-[5.25rem] md:rounded-[1.6rem] md:px-[1rem]"
+        className={`mx-auto flex h-[4.25rem] items-center justify-between rounded-[1.35rem] border px-[0.8rem] text-[0.68rem] uppercase tracking-[0.18em] ${isInternalPage ? "backdrop-blur-[16px]" : ""} md:h-[5.25rem] md:rounded-[1.6rem] md:px-[1rem]`}
         initial={false}
         transition={{
           duration: reducedMotion ? 0 : 0.35,

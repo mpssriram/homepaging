@@ -4,18 +4,17 @@ import { reportFailure } from "../lib/diagnostics";
 export type LoadedFrame = { index: number; image: HTMLImageElement };
 type Options = {
   frameCount: number;
-  frameStep: number;
   getFrameSrc: (index: number) => string;
   enabled: boolean;
 };
 
-const concurrency = 3;
+const concurrency = 8;
 const failureLimit = 6;
-const cacheLimit = 16;
+const cacheLimit = 24;
 
 // Keep the queue centered on the latest scroll position. Slow connections
 // skip obsolete work instead of downloading the entire animation on entry.
-export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled }: Options) {
+export function useImagePreloader({ frameCount, getFrameSrc, enabled }: Options) {
   const frames = useRef(new Map<number, HTMLImageElement>());
   const requestWindow = useRef<(center: number) => void>(() => {});
   const [failed, setFailed] = useState(false);
@@ -31,6 +30,7 @@ export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled 
     let queue: number[] = [];
     let consecutiveFailures = 0;
     let stopped = false;
+    let previous = 0;
 
     function stop() {
       stopped = true;
@@ -43,13 +43,14 @@ export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled 
 
     function pump() {
       if (stopped || document.hidden || !navigator.onLine) return;
-      while (active.size < concurrency) {
+      while (active.size < (consecutiveFailures || !cache.size ? 3 : concurrency)) {
         const index = queue.find(i => !cache.has(i) && !active.has(i) &&
           !cooling.has(i) && (attempts.get(i) ?? 0) < 2);
         if (index === undefined) return;
         const image = new Image();
         image.decoding = "async";
-        image.fetchPriority = index === 1 ? "high" : "low";
+        image.fetchPriority = index === queue[0] ? "high" : "auto";
+        let settled = false;
         const timeout = window.setTimeout(() => finish(false), 10000);
         function detach() {
           window.clearTimeout(timeout);
@@ -60,7 +61,8 @@ export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled 
           image.removeAttribute("src");
         });
         function finish(ok: boolean) {
-          if (stopped || index === undefined) return;
+          if (stopped || settled || index === undefined) return;
+          settled = true;
           detach();
           active.delete(index);
           if (ok) {
@@ -94,16 +96,26 @@ export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled 
           }
           pump();
         }
-        image.onload = () => finish(true);
+        image.onload = () => {
+          void image.decode().then(() => finish(true), () => finish(false));
+        };
         image.onerror = () => finish(false);
         image.src = getFrameSrc(index);
       }
     }
 
     requestWindow.current = center => {
-      const target = 1 + Math.round((center - 1) / frameStep) * frameStep;
-      queue = [...new Set([0, 1, -1, 2, -2, 3, -3, 4, -4].map(offset =>
-        Math.max(1, Math.min(frameCount, target + offset * frameStep))))];
+      if (center === previous) return;
+      const direction = center < previous ? -1 : 1;
+      // Keep the first load small. Once moving, give the decoder a head start
+      // in the scroll direction, while keeping recently drawn frames for reversal.
+      const ahead = previous === 0 ? 4 : 14;
+      previous = center;
+      queue = [];
+      for (let step = 0; step <= ahead; step++) {
+        const index = center + step * direction;
+        if (index >= 1 && index <= frameCount) queue.push(index);
+      }
       pump();
     };
     requestWindow.current(1);
@@ -114,7 +126,7 @@ export function useImagePreloader({ frameCount, frameStep, getFrameSrc, enabled 
       window.removeEventListener("online", pump);
       document.removeEventListener("visibilitychange", pump);
     };
-  }, [enabled, frameCount, frameStep, getFrameSrc]);
+  }, [enabled, frameCount, getFrameSrc]);
 
   const preloadFrameWindow = useCallback((center: number) => requestWindow.current(center), []);
   const getNearestLoadedFrame = useCallback((target: number) => {

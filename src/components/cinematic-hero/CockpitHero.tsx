@@ -12,7 +12,6 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import {
   clamp,
   COCKPIT_FRAME_COUNT,
-  COCKPIT_MOBILE_PORTRAIT_FRAME_COUNT,
   getCockpitFrameSrc,
   getCockpitMobileFrameSrc,
   getCockpitMobilePortraitFrameSrc,
@@ -26,6 +25,10 @@ import { HeroOverlay } from "./HeroOverlay";
 const COCKPIT_MOBILE_BREAKPOINT = 768;
 // A representative mid-sequence frame for the reduced-motion still.
 const MOBILE_STATIC_FRAME = 60;
+
+function frameAt(progress: number) {
+  return 1 + Math.round(clamp(progress / 0.86, 0, 1) * (COCKPIT_FRAME_COUNT - 1));
+}
 
 export function CockpitHero() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -42,20 +45,12 @@ export function CockpitHero() {
         ? false
         : isMobileViewport;
   const shouldUseStaticFallback = reducedMotion || prefersLightweightView();
-  // Mobile and desktop are independent sequences with their own frame counts;
-  // both play full-length, mapped across the same scroll progress.
-  const frameCount = isMobile
-    ? COCKPIT_MOBILE_PORTRAIT_FRAME_COUNT
-    : COCKPIT_FRAME_COUNT;
-  const sequenceStartFrame = 1;
-  const sequenceEndFrame = frameCount;
-  const frameStep = isMobile ? 2 : 4;
   const getFrameSrc = isMobile
     ? getCockpitMobilePortraitFrameSrc
     : getCockpitFrameSrc;
   // Scroll progress is written here every frame and read by the canvas rAF
   // loop, so the cockpit sequence never drives a React re-render.
-  const frameIndexRef = useRef(sequenceStartFrame);
+  const frameIndexRef = useRef(1);
   const [hasEntered, setHasEntered] = useState(false);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -68,10 +63,9 @@ export function CockpitHero() {
     [0, 1, 1],
   );
   const { failed, getNearestLoadedFrame, preloadFrameWindow } = useImagePreloader({
-    frameCount,
+    frameCount: COCKPIT_FRAME_COUNT,
     getFrameSrc,
     enabled: !shouldUseStaticFallback,
-    frameStep,
   });
 
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
@@ -79,15 +73,7 @@ export function CockpitHero() {
       return;
     }
 
-    const sequenceProgress = Math.min(progress / 0.86, 1);
-    const availableFrames = sequenceEndFrame - sequenceStartFrame;
-    const rawFrame =
-      Math.round(sequenceProgress * availableFrames) + sequenceStartFrame;
-    const nextFrame = clamp(
-      rawFrame,
-      sequenceStartFrame,
-      sequenceEndFrame,
-    );
+    const nextFrame = frameAt(progress);
     frameIndexRef.current = nextFrame;
     preloadFrameWindow(nextFrame);
 
@@ -97,10 +83,9 @@ export function CockpitHero() {
   });
 
   useEffect(() => {
-    const progress = Math.min(scrollYProgress.get() / 0.86, 1);
-    frameIndexRef.current = 1 + Math.round(progress * (frameCount - 1));
+    frameIndexRef.current = frameAt(scrollYProgress.get());
     preloadFrameWindow(frameIndexRef.current);
-  }, [frameCount, scrollYProgress, preloadFrameWindow, shouldUseStaticFallback]);
+  }, [isMobile, scrollYProgress, preloadFrameWindow, shouldUseStaticFallback]);
 
   if (shouldUseStaticFallback) {
     return (
@@ -122,13 +107,13 @@ export function CockpitHero() {
         <img className="cockpit-poster" src="/cockpit-poster.webp" alt="" />
         {!failed && (
           <CockpitCanvasSequence
-            key={frameCount}
+            key={isMobile ? "mobile" : "desktop"}
             frameIndexRef={frameIndexRef}
-            frameCount={frameCount}
+            frameCount={COCKPIT_FRAME_COUNT}
             getNearestLoadedFrame={getNearestLoadedFrame}
-            maxDevicePixelRatio={isMobile ? 1 : 1.5}
+            maxDevicePixelRatio={isMobile ? 1.4 : 1}
             minDevicePixelRatio={isMobile ? 1 : 0.65}
-            maxCanvasPixels={isMobile ? 1_000_000 : 2_000_000}
+            maxCanvasPixels={isMobile ? 550_000 : 1_100_000}
           />
         )}
         <HeroOverlay

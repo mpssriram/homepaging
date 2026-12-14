@@ -1,21 +1,14 @@
-// Desktop sequence is served from /cockpit-sequence-optimized as 1920x1080
-// WebP frames. Keep this path in sync with scripts/prepare-cockpit-sequence.mjs.
-export const COCKPIT_FRAME_COUNT = 240;
-
-// Portrait mobile sequence (720x1280 / 1080x1920, true vertical) served from
-// /cockpit-mobile-portrait, prepared by scripts/prepare-mobile-portrait-frames.mjs.
-// This is the default mobile experience: the frames are already portrait, so they
-// fill a phone screen with "cover" and never read like a landscape clip.
-export const COCKPIT_MOBILE_PORTRAIT_FRAME_COUNT = 120;
+// Production exports 120 evenly spaced frames from each original sequence.
+export const COCKPIT_FRAME_COUNT = 120;
 
 const frameName = (index: number, ext: "webp" | "jpg") =>
   `frame_${String(index).padStart(4, "0")}.${ext}`;
 
 export const getCockpitFrameSrc = (index: number) =>
-  `/cockpit-sequence-optimized/${frameName(index, "webp")}`;
+  `/cockpit-sequence-optimized/${frameName(Math.round((index - 1) * 239 / 119) + 1, "webp")}`;
 
 export const getCockpitMobilePortraitFrameSrc = (index: number) =>
-  `/cockpit-mobile-portrait/${frameName(index, "jpg")}`;
+  `/cockpit-mobile-portrait/${frameName(index, import.meta.env.PROD ? "webp" : "jpg")}`;
 
 export const getCockpitMobileFrameSrc = (index: number) =>
   `/cockpit-mobile/${frameName(index, "jpg")}`;

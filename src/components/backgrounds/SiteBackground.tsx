@@ -29,7 +29,7 @@ const accentByVariant: Record<SiteBackgroundVariant, string> = {
 
 const HOME_RAYS_SCROLL_START = 0.4;
 const HOME_RAYS_SCROLL_END = 1;
-const HOME_RAYS_MOUNT_START = 1.1;
+const HOME_RAYS_MOUNT_START = 1.4;
 const MAX_RAYS_OPACITY = 0.35;
 
 export function SiteBackground({

@@ -342,9 +342,8 @@ export function HomeDroneHero() {
   // Mobile-only gyro tilt. The button is shown only when the platform requires
   // a permission gesture (iOS); on Android/desktop it stays hidden.
   const [showTiltButton, setShowTiltButton] = useState(false);
-  const isInView = useInView(sectionRef, {
-    margin: "320px 0px 320px 0px",
-  });
+  // Download the scene ahead of time, but avoid creating a GPU context during the cockpit scrub.
+  const isInView = useInView(sectionRef);
   const isDroneActive = isInView && !reducedMotion;
   const [lost, setLost] = useState(false);
   const [hasPreparedScene, setHasPreparedScene] = useState(false);
